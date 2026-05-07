@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>🐟 Fish Frenzy Ultra</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    overflow:hidden;
+    height:100vh;
+    background:
+    linear-gradient(to bottom,#001d3d,#003566,#0077b6);
+    color:white;
+}
+
+#ocean{
+    position:relative;
+    width:100%;
+    height:100vh;
+    overflow:hidden;
+}
+
+.topUI{
+    position:absolute;
+    top:15px;
+    left:50%;
+    transform:translateX(-50%);
+    width:90%;
+    max-width:800px;
+    display:flex;
+    justify-content:space-between;
+    z-index:100;
+}
+
+.card{
+    background:rgba(255,255,255,0.12);
+    backdrop-filter:blur(10px);
+    padding:15px 25px;
+    border-radius:15px;
+    text-align:center;
+    min-width:100px;
+    box-shadow:0 0 20px rgba(0,0,0,0.3);
+}
+
+.card h2{
+    font-size:16px;
+    margin-bottom:5px;
+}
+
+.card span{
+    font-size:24px;
+    font-weight:bold;
+}
+
+#startScreen,
+#gameOver{
+    position:absolute;
+    width:100%;
+    height:100%;
+    background:rgba(0,0,0,0.65);
+    z-index:200;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    text-align:center;
+}
+
+#gameOver{
+    display:none;
+}
+
+h1{
+    font-size:60px;
+    margin-bottom:20px;
+}
+
+p{
+    opacity:0.85;
+    margin-bottom:20px;
+}
+
+button{
+    padding:15px 35px;
+    border:none;
+    border-radius:12px;
+    background:#00b4d8;
+    color:white;
+    font-size:20px;
+    cursor:pointer;
+    transition:0.3s;
+}
+
+button:hover{
+    transform:scale(1.05);
+    background:#0096c7;
+}
+
+.fish{
+    position:absolute;
+    width:100px;
+    height:60px;
+    background:
+    linear-gradient(135deg,#ff9f1c,#ffbf69);
+
+    border-radius:50px 40px 40px 50px;
+
+    cursor:pointer;
+
+    box-shadow:
+    0 0 20px rgba(255,255,255,0.3);
+
+    animation:swim 2s linear forwards;
+}
+
+.fish::before{
+    content:"";
+    position:absolute;
+    right:-20px;
+    top:15px;
+
+    border-top:15px solid transparent;
+    border-bottom:15px solid transparent;
+    border-left:25px solid #ffbf69;
+}
+
+.fish::after{
+    content:"";
+    position:absolute;
+    left:15px;
+    top:18px;
+    width:10px;
+    height:10px;
+    background:black;
+    border-radius:50%;
+}
+
+@keyframes swim{
+
+    from{
+        transform:translateX(-150px);
+    }
+
+    to{
+        transform:translateX(calc(100vw + 200px));
+    }
+}
+
+.bubble{
+    position:absolute;
+    bottom:-50px;
+    background:rgba(255,255,255,0.3);
+    border-radius:50%;
+    animation:bubble linear forwards;
+}
+
+@keyframes bubble{
+
+    from{
+        transform:translateY(0);
+        opacity:1;
+    }
+
+    to{
+        transform:translateY(-120vh);
+        opacity:0;
+    }
+}
+
+.comboText{
+    position:absolute;
+    color:#fff;
+    font-size:30px;
+    font-weight:bold;
+    pointer-events:none;
+    animation:comboAnim 1s forwards;
+}
+
+@keyframes comboAnim{
+
+    from{
+        opacity:1;
+        transform:translateY(0);
+    }
+
+    to{
+        opacity:0;
+        transform:translateY(-80px);
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="ocean">
+
+    <div class="topUI">
+
+        <div class="card">
+            <h2>🐟 Score</h2>
+            <span id="score">0</span>
+        </div>
+
+        <div class="card">
+            <h2>🔥 Combo</h2>
+            <span id="combo">0</span>
+        </div>
+
+        <div class="card">
+            <h2>⏳ Time</h2>
+            <span id="time">45</span>
+        </div>
+
+        <div class="card">
+            <h2>🏆 Best</h2>
+            <span id="best">0</span>
+        </div>
+
+    </div>
+
+    <div id="startScreen">
+
+        <h1>🐟 Fish Frenzy Ultra</h1>
+
+        <p>Catch fishes, build combos and dominate the ocean!</p>
+
+        <button onclick="startGame()">
+        🚀 Start Game
+        </button>
+
+    </div>
+
+    <div id="gameOver">
+
+        <h1>🎮 Game Over</h1>
+
+        <h2 id="finalScore"></h2>
+
+        <br>
+
+        <button onclick="restartGame()">
+        🔄 Play Again
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+const ocean = document.getElementById("ocean");
+
+let score = 0;
+let combo = 0;
+let timeLeft = 45;
+let gameRunning = false;
+
+let best =
+localStorage.getItem("fishUltraBest") || 0;
+
+document.getElementById("best").innerHTML =
+best;
+
+function createBubble(){
+
+    const bubble = document.createElement("div");
+
+    bubble.classList.add("bubble");
+
+    const size = Math.random() * 20 + 10;
+
+    bubble.style.width = size + "px";
+    bubble.style.height = size + "px";
+
+    bubble.style.left =
+    Math.random() * window.innerWidth + "px";
+
+    bubble.style.animationDuration =
+    Math.random() * 5 + 4 + "s";
+
+    ocean.appendChild(bubble);
+
+    setTimeout(()=>{
+        bubble.remove();
+    },9000);
+}
+
+setInterval(createBubble,300);
+
+function createFish(){
+
+    if(!gameRunning) return;
+
+    const fish = document.createElement("div");
+
+    fish.classList.add("fish");
+
+    fish.style.top =
+    Math.random() *
+    (window.innerHeight - 200) + "px";
+
+    fish.style.animationDuration =
+    Math.random() * 2 + 2 + "s";
+
+    fish.onclick = function(e){
+
+        if(navigator.vibrate){
+            navigator.vibrate(40);
+        }
+
+        score++;
+        combo++;
+
+        document.getElementById("score").innerHTML =
+        score;
+
+        document.getElementById("combo").innerHTML =
+        combo;
+
+        showCombo(e.clientX,e.clientY);
+
+        fish.remove();
+    };
+
+    ocean.appendChild(fish);
+
+    setTimeout(()=>{
+
+        if(fish.parentNode){
+
+            combo = 0;
+
+            document.getElementById("combo").innerHTML =
+            combo;
+
+            fish.remove();
+        }
+
+    },4000);
+}
+
+function showCombo(x,y){
+
+    const text = document.createElement("div");
+
+    text.classList.add("comboText");
+
+    text.innerHTML = "+" + combo;
+
+    text.style.left = x + "px";
+    text.style.top = y + "px";
+
+    ocean.appendChild(text);
+
+    setTimeout(()=>{
+        text.remove();
+    },1000);
+}
+
+function startGame(){
+
+    score = 0;
+    combo = 0;
+    timeLeft = 45;
+
+    gameRunning = true;
+
+    document.getElementById("score").innerHTML =
+    score;
+
+    document.getElementById("combo").innerHTML =
+    combo;
+
+    document.getElementById("time").innerHTML =
+    timeLeft;
+
+    document.getElementById("startScreen").style.display =
+    "none";
+
+    document.getElementById("gameOver").style.display =
+    "none";
+
+    spawnLoop();
+
+    const timer = setInterval(()=>{
+
+        timeLeft--;
+
+        document.getElementById("time").innerHTML =
+        timeLeft;
+
+        if(timeLeft <= 0){
+
+            clearInterval(timer);
+
+            endGame();
+        }
+
+    },1000);
+}
+
+function spawnLoop(){
+
+    if(!gameRunning) return;
+
+    createFish();
+
+    const speed =
+    Math.max(300,1000 - score * 15);
+
+    setTimeout(spawnLoop,speed);
+}
+
+function endGame(){
+
+    gameRunning = false;
+
+    if(score > best){
+
+        best = score;
+
+        localStorage.setItem(
+        "fishUltraBest",
+        best
+        );
+
+        document.getElementById("best").innerHTML =
+        best;
+    }
+
+    document.getElementById("finalScore").innerHTML =
+    "🐟 Final Score: " + score;
+
+    document.getElementById("gameOver").style.display =
+    "flex";
+
+    document.querySelectorAll(".fish").forEach(f=>{
+        f.remove();
+    });
+}
+
+function restartGame(){
+
+    startGame();
+}
+
+</script>
+
+</body>
+</html>
